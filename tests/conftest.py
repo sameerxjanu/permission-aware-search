@@ -2,15 +2,12 @@
 import hashlib
 import json
 import re
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from pasearch.corpus import build_corpus  # noqa: E402
-from pasearch.retrieve import Index, tokenize  # noqa: E402
+from pasearch.corpus import build_corpus
+from pasearch.retrieve import Index, tokenize
 
 FIRM = {
     "label": "SYNTHETIC DEMO DATA",
@@ -163,7 +160,7 @@ class FakeLLM(FakeEmbedder):
     def chat(self, system, user, schema=None, max_tokens=None):
         self.prompts.append(user)
         question = set(tokenize(user.split("Question:")[-1]))
-        sources = re.findall(r"^\[(\d+)\] \(.*?\) (.*)$", user, flags=re.M)
+        sources = re.findall(r"^\[(\d+)\] \(.*?\) (.*)$", user, flags=re.MULTILINE)
         n, text = max(sources, key=lambda s: len(question & set(tokenize(s[1]))))
         return {"text": f"{text} [{n}]", "tokens_out": len(text.split()), "ms": 1234}
 

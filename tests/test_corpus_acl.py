@@ -1,6 +1,6 @@
 import pytest
-
 from conftest import FIRM
+
 from pasearch import acl
 from pasearch.corpus import CorpusError, build_corpus, parse_doc, split_paragraphs
 
@@ -105,11 +105,10 @@ def test_billing_terms(question, billing):
 
 def test_billing_rule_only_binds_users_without_billing(users):
     question = "What is the fee cap?"
-    assert acl.billing_denied(users["associate"], question) is True
-    assert acl.billing_denied(users["trainee"], question) is True
-    assert acl.billing_denied(users["partner"], question) is False
-    assert acl.billing_denied(users["associate"], "When is disclosure due?") is False
-    assert all(acl.class_denied(u, question, FIRM) is acl.billing_denied(u, question) for u in users.values())
+    assert acl.class_denied(users["associate"], question, FIRM) is True
+    assert acl.class_denied(users["trainee"], question, FIRM) is True
+    assert acl.class_denied(users["partner"], question, FIRM) is False
+    assert acl.class_denied(users["associate"], "When is disclosure due?", FIRM) is False
 
 
 def test_denied_matters_follow_the_user(users):
@@ -119,11 +118,11 @@ def test_denied_matters_follow_the_user(users):
     assert acl.denied_matters(users["trainee"], "Okafor tribunal claim hearing date", MATTERS) == []
 
 
-def test_blocked_count_and_all_denied(users, corpus):
+def test_blocked_docs_and_all_denied(users, corpus):
     docs = {d["id"]: d for d in corpus["docs"]}
     hits = [{"doc": "lit-2201-billing-note"}, {"doc": "lit-2201-billing-note"}, {"doc": "corp-1104-spa-draft"},
             {"doc": "lit-2201-case-note"}]
-    assert acl.count_blocked(users["associate"], hits, docs) == 2
+    assert acl.blocked_docs(users["associate"], hits, docs) == ["lit-2201-billing-note", "corp-1104-spa-draft"]
     assert acl.top_hits_all_denied(users["associate"], hits, docs) is True
     assert acl.top_hits_all_denied(users["associate"], hits[2:], docs) is False
     assert acl.top_hits_all_denied(users["associate"], [], docs) is False
@@ -180,7 +179,7 @@ def test_firm_json_can_add_class_terms_and_matter_aliases():
 
 
 def test_a_matter_whose_documents_are_all_out_of_class_is_closed(health):
-    firm, corpus, index, users = health
+    firm, _, index, users = health
     record = next(m for m in firm["matters"] if m["id"] == "PAT-00412")
     assert acl.matter_open(users["nurse"], record, index.docs) is True
     assert acl.matter_open(users["admin"], record, index.docs) is False

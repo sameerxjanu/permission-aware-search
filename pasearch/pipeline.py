@@ -67,7 +67,10 @@ def check_access(question: str, user: dict, firm: dict, index) -> dict:
     scope = None
     if named:
         ids = {m["id"] for m in named}
-        scope = lambda d: d.get("group") == "firm" or d.get("matter") in ids
+
+        def scope(d: dict) -> bool:
+            return d.get("group") == "firm" or d.get("matter") in ids
+
     unfiltered = index.search(question, keep=scope, top_k=acl.BLOCKED_WINDOW)
     denied = acl.denied_matters(user, question, firm["matters"], docs)
     if denied:
@@ -84,7 +87,9 @@ def check_access(question: str, user: dict, firm: dict, index) -> dict:
 
 def allowed_sources(question: str, user: dict, index, scope=None, top_k: int = TOP_K) -> list[dict]:
     """The best paragraphs among documents this user may open (and within scope, if any)."""
-    keep = lambda d: acl.allowed(user, d) and (scope is None or scope(d))
+    def keep(d: dict) -> bool:
+        return acl.allowed(user, d) and (scope is None or scope(d))
+
     sources = index.search(question, keep=keep, top_k=top_k)
     if any(not acl.allowed(user, index.docs[h["doc"]]) for h in sources):
         raise AssertionError("a denied document reached the sources")  # must never happen

@@ -13,7 +13,7 @@ import yaml
 
 FIRM_WIDE = "firm"
 REQUIRED = ("id", "title", "type", "group", "date", "author", "label")
-FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.S)
+FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.DOTALL)
 
 
 class CorpusError(ValueError):

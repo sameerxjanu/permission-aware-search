@@ -11,10 +11,11 @@ from rank_bm25 import BM25Okapi
 RRF_K = 60         # constant from Cormack, Clarke & Buettcher (2009)
 RANK_DEPTH = 50    # how deep each ranked list goes into the fusion
 
-STOPWORDS = frozenset(
-    "a an and are as at be by did do does for from has have how i if in is it its me my of on or "
-    "our should that the their this to was we were what when which who will with you your".split()
-)
+STOPWORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "by", "did", "do", "does", "for", "from", "has", "have", "how",
+    "i", "if", "in", "is", "it", "its", "me", "my", "of", "on", "or", "our", "should", "that", "the", "their",
+    "this", "to", "was", "we", "were", "what", "when", "which", "who", "will", "with", "you", "your",
+})
 
 
 def tokenize(text: str) -> list[str]:

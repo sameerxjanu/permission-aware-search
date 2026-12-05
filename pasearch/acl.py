@@ -10,11 +10,6 @@ import re
 
 REFUSAL_TEXT = "You don't have access to that matter."  # default; firm.json may set its own
 
-
-def refusal_text(firm: dict) -> str:
-    """firm.json access_rules.refusal (or the older key refusal_text), else the default."""
-    rules = firm.get("access_rules") or {}
-    return rules.get("refusal") or rules.get("refusal_text") or REFUSAL_TEXT
 # Refuse when every one of the best REFUSE_TOP_N unfiltered hits is denied, unless a firm-wide
 # paragraph the user may open also ranks in the best FIRM_WIDE_WINDOW hits (then the question
 # is probably about firm policy and the denied hits are noise).
@@ -24,14 +19,14 @@ FIRM_WIDE_WINDOW = 3
 BLOCKED_WINDOW = 12
 
 _COMPANY_SUFFIX = re.compile(
-    r"\s+(ltd|limited|plc|llp|llc|inc|group|holdings|co|company|gmbh|sa|bv)\.?$", re.I
+    r"\s+(ltd|limited|plc|llp|llc|inc|group|holdings|co|company|gmbh|sa|bv)\.?$", re.IGNORECASE
 )
 _MIN_ALIAS = 4
 # Words that open a matter name but do not name the matter on their own.
 _GENERIC_LEAD = frozenset({"project", "the", "re", "matter"})
 # Client values that name nobody, and titles that mark a client as a person.
 _NO_CLIENT = frozenset({"", "internal", "none", "n a"})
-_HONORIFIC = re.compile(r"^(mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.I)
+_HONORIFIC = re.compile(r"^(mr|mrs|ms|miss|mx|dr|prof|sir|dame)\.?\s+", re.IGNORECASE)
 _CODE = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\d[A-Za-z0-9-]*")   # FH-PT-00412
 _LONG_NUMBER = re.compile(r"\d{5,}")                                   # 00412
 # Phrases that mean the question is about billing (matched on whole words, after normalising).
@@ -42,9 +37,14 @@ BILLING_TERMS = (
 )
 
 
+def refusal_text(firm: dict) -> str:
+    """firm.json access_rules.refusal, else the default."""
+    return (firm.get("access_rules") or {}).get("refusal") or REFUSAL_TEXT
+
+
 def user_classes(user: dict) -> set:
     classes = set(user.get("classes") or [])
-    if user.get("billing", False):  # v1 law data
+    if user.get("billing", False):
         classes.add("billing")
     return classes
 
@@ -154,11 +154,6 @@ def class_denied(user: dict, question: str, firm: dict) -> bool:
     )
 
 
-def billing_denied(user: dict, question: str) -> bool:
-    """v1 name of the class rule for billing; kept for callers that have no firm at hand."""
-    return "billing" not in user_classes(user) and asks_about_billing(question)
-
-
 def blocked_docs(user: dict, hits: list[dict], docs_by_id: dict) -> list[str]:
     """Ids of the distinct denied documents among the best unfiltered hits, best first."""
     ids: list[str] = []
@@ -166,11 +161,6 @@ def blocked_docs(user: dict, hits: list[dict], docs_by_id: dict) -> list[str]:
         if hit["doc"] not in ids and not allowed(user, docs_by_id[hit["doc"]]):
             ids.append(hit["doc"])
     return ids
-
-
-def count_blocked(user: dict, hits: list[dict], docs_by_id: dict) -> int:
-    """Distinct denied documents among the best unfiltered hits."""
-    return len({h["doc"] for h in hits[:BLOCKED_WINDOW] if not allowed(user, docs_by_id[h["doc"]])})
 
 
 def withheld_dominates(user: dict, hits: list[dict], docs_by_id: dict, window: int = 6) -> bool:

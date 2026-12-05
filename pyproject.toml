@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "permission-aware-search"
+version = "0.1.0"
+description = "A starter for document search and question answering that respects who can see what."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Vardith" }]
+dependencies = [
+    "rank-bm25==0.2.2",
+    "numpy>=1.26",
+    "PyYAML>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/sameerxjanu/permission-aware-search"
+
+[project.scripts]
+pasearch = "pasearch.cli:main"
+
+[tool.setuptools]
+packages = ["pasearch"]
+
+[tool.ruff]
+line-length = 120

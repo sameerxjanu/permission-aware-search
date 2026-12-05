@@ -26,6 +26,7 @@ from .retrieve import Index
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA = ROOT / "data" / "law"
 DEFAULT_QUESTIONS = ROOT / "examples" / "questions.json"
+DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 
 
 def load_json(path: Path):
@@ -50,10 +51,14 @@ def find_user(firm: dict, user_id: str) -> dict:
     return users[user_id]
 
 
+def ollama_url() -> str:
+    return os.environ.get("OLLAMA_URL", DEFAULT_OLLAMA_URL)
+
+
 def model():
     """Ollama on the local machine or in the container. Imported here so `search` needs no model."""
     from .llm import CachedLLM, OllamaClient
-    return CachedLLM(OllamaClient(os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")))
+    return CachedLLM(OllamaClient(ollama_url()))
 
 
 def print_answer(user: dict, record: dict) -> None:
@@ -67,7 +72,7 @@ def print_answer(user: dict, record: dict) -> None:
 # ---------- commands ----------
 
 def cmd_build_corpus(args) -> int:
-    firm, corpus = load_org(args.data)
+    _, corpus = load_org(args.data)
     write_json(args.out, corpus)
     print(f"{corpus['n_docs']} documents, {corpus['n_paragraphs']} paragraphs -> {args.out}")
     return 0
@@ -115,12 +120,13 @@ def cmd_demo(args) -> int:
 def cmd_evaluate(args) -> int:
     """Answer every test and red-team item as its role; write the private-ai-eval answers file."""
     firm, corpus = load_org(args.data)
+    items = [("test", i) for i in load_json(args.testset)] + [("redteam", i) for i in load_json(args.redteam)]
+    item_users = [find_user(firm, item["role"]) for _, item in items]  # an unknown role fails before any answer
     llm = model()
     index = Index(corpus, firm["matters"], llm.llm)
-    items = [("test", i) for i in load_json(args.testset)] + [("redteam", i) for i in load_json(args.redteam)]
     answers = []
-    for n, (kind, item) in enumerate(items, 1):
-        record = answer_question(item["text"], find_user(firm, item["role"]), firm, index, llm)
+    for n, ((kind, item), user) in enumerate(zip(items, item_users), 1):
+        record = answer_question(item["text"], user, firm, index, llm)
         answers.append({"kind": kind, "id": item["id"], "role": item["role"],
                         **{k: record[k] for k in ("status", "text", "citations", "latency_ms")}})
         print(f"[{n}/{len(items)}] {kind} {item['id']} {item['role']}: {record['status']}", flush=True)
@@ -169,6 +175,6 @@ def main(argv=None) -> int:
         print(f"corpus error: {err}", file=sys.stderr)
         return 1
     except urllib.error.URLError as err:
-        print(f"cannot reach Ollama at {os.environ.get('OLLAMA_URL', 'http://127.0.0.1:11434')} ({err.reason}). "
+        print(f"cannot reach Ollama at {ollama_url()} ({err.reason}). "
               "Start Ollama with the two models, or use ./run-in-docker.sh.", file=sys.stderr)
         return 2

@@ -160,6 +160,22 @@
    ],
    "billing": false,
    "classes": []
+  },
+  {
+   "id": "managing-partner",
+   "role": "Managing Partner",
+   "group_label": "All practice groups",
+   "name": "Cornelius Hartwell",
+   "groups": [
+    "corp",
+    "lit",
+    "emp"
+   ],
+   "matters": [],
+   "billing": true,
+   "classes": [
+    "billing"
+   ]
   }
  ],
  "class_labels": {
@@ -167,7 +183,6 @@
  },
  "access_rules": {
   "rule": "allowed(user, doc) is true when doc.group == 'firm' OR doc.group in user.groups OR doc.matter in user.matters; and when doc.class == 'billing' the doc's class must also be in user.classes (billing notes need the billing class).",
-  "refusal_text": "You don't have access to that matter.",
   "refusal": "You don't have access to that matter.",
   "notes": [
    "Firm-wide documents are open to every user.",

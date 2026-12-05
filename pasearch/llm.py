@@ -50,7 +50,7 @@ class OllamaClient:
         if schema:
             payload["format"] = schema
         reply = self._post("/api/chat", payload)
-        text = re.sub(r"<think>.*?</think>", "", reply["message"]["content"], flags=re.S).strip()
+        text = re.sub(r"<think>.*?</think>", "", reply["message"]["content"], flags=re.DOTALL).strip()
         return {"text": text, "tokens_out": int(reply.get("eval_count", 0)),
                 "ms": int((time.monotonic() - started) * 1000)}
 

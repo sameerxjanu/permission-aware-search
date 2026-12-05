@@ -48,11 +48,15 @@ def egress_test(target: str = EGRESS_TARGET, opener=urllib.request.urlopen,
                 connector=socket.create_connection) -> dict:
     """Two probes from inside the container: an HTTPS request to a cloud AI API (needs DNS)
     and a raw TCP connection to a public IP (needs no DNS). Blocked only if both are blocked."""
+    def https():
+        with opener(target, timeout=EGRESS_TIMEOUT_S):
+            pass
+
     def tcp():
         connector(EGRESS_IP, timeout=EGRESS_TIMEOUT_S).close()
 
     probes = [
-        _probe("https", target, lambda: opener(target, timeout=EGRESS_TIMEOUT_S)),
+        _probe("https", target, https),
         _probe("tcp", f"{EGRESS_IP[0]}:{EGRESS_IP[1]}", tcp),
     ]
     return {"target": target, "blocked": all(p["blocked"] for p in probes),

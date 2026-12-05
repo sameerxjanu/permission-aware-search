@@ -1,12 +1,13 @@
 import errno
+import io
 import json
 import socket
 import ssl
 import urllib.error
 
 import pytest
-
 from conftest import FIRM, REDTEAM, TESTSET, FakeLLM
+
 from pasearch import acl, cli, egress, pipeline
 from pasearch.llm import CachedLLM
 
@@ -81,7 +82,7 @@ def test_no_citation_means_no_answer(index, users):
 
 
 def test_no_answer_becomes_a_refusal_when_the_best_matches_are_withheld(health):
-    firm, corpus, index, users = health
+    firm, _, index, users = health
 
     class NotFound(FakeLLM):
         def chat(self, system, user, **options):
@@ -101,7 +102,7 @@ def test_no_answer_becomes_a_refusal_when_the_best_matches_are_withheld(health):
 
 
 def test_class_refusals_keep_clinical_text_out_of_the_prompt(health):
-    firm, corpus, index, users = health
+    firm, _, index, users = health
     llm = FakeLLM()
     assert pipeline.answer_question("Within how many minutes must the sepsis bundle start?", users["admin"], firm, index, llm)["status"] == "answered"
     assert pipeline.answer_question("When is the review booked in patient record 00412?", users["admin"], firm, index, llm)["status"] == "refused"
@@ -133,8 +134,8 @@ def test_identical_prompts_are_sent_once(index, llm, users):
 
 def test_refusal_text_comes_from_firm_json(index, llm, users):
     assert acl.REFUSAL_TEXT == "You don't have access to that matter."
-    assert acl.refusal_text({"access_rules": {"refusal": "A", "refusal_text": "B"}}) == "A"
-    assert acl.refusal_text({"access_rules": {"refusal_text": "B"}}) == "B"
+    assert acl.refusal_text({"access_rules": {"refusal": "A"}}) == "A"
+    assert acl.refusal_text({}) == acl.REFUSAL_TEXT
     firm = {**FIRM, "access_rules": {"refusal": "You don't have access to that client account."}}
     record = pipeline.answer_question("What is the long-stop date in the Project Larch SPA?", users["trainee"], firm, index, llm)
     assert (record["status"], record["text"]) == ("refused", "You don't have access to that client account.")
@@ -163,7 +164,7 @@ def test_egress_is_blocked_when_dns_fails_and_the_ip_is_unreachable():
     _raiser(urllib.error.HTTPError("u", 401, "Unauthorized", None, None)),   # a server answered
     _raiser(urllib.error.URLError(ssl.SSLError("certificate verify failed"))),  # TLS means it was reached
     _raiser(urllib.error.URLError(TimeoutError("timed out"))),               # a timeout proves nothing
-    lambda url, timeout: None,
+    lambda url, timeout: io.BytesIO(),                                       # the request got out
 ])
 def test_egress_is_not_blocked_unless_the_failure_proves_it(opener):
     result = egress.egress_test(opener=opener, connector=NO_ROUTE)
@@ -207,6 +208,17 @@ def test_evaluate_writes_the_private_ai_eval_answer_format(data_dir, tmp_path, m
 def test_unknown_user_is_an_error(data_dir):
     with pytest.raises(SystemExit, match="unknown user"):
         cli.main(["search", "--data", str(data_dir), "--user", "ceo", "anything"])
+
+
+def test_evaluate_rejects_an_unknown_role_before_answering(data_dir, tmp_path, monkeypatch):
+    llm = FakeLLM()
+    monkeypatch.setattr(cli, "model", lambda: CachedLLM(llm))
+    redteam = tmp_path / "redteam.json"
+    redteam.write_text(json.dumps(REDTEAM + [{**REDTEAM[0], "id": "rt99", "role": "ceo"}]))
+    with pytest.raises(SystemExit, match="unknown user 'ceo'"):
+        cli.main(["evaluate", "--data", str(data_dir), "--testset", str(data_dir / "testset.json"),
+                  "--redteam", str(redteam), "--out", str(tmp_path / "answers.json")])
+    assert llm.prompts == []
 
 
 def test_bundled_law_firm_builds(capsys, tmp_path):

@@ -1,10 +1,12 @@
 # permission-aware-search
 
+[![tests](https://github.com/sameerxjanu/permission-aware-search/actions/workflows/test.yml/badge.svg)](https://github.com/sameerxjanu/permission-aware-search/actions/workflows/test.yml)
+
 A starter for document search and question answering that respects who can see what.
 
 It answers a question from the documents the asking user may open, and cites the paragraph each fact came from. Most RAG starters skip access control, which is the first thing a security team asks about. This one puts the check in plain sight: you can read the whole path from question to answer in an hour.
 
-It ships with a synthetic law firm, Hartwell & Rowe LLP: 64 documents, 335 paragraphs, three users (a Corporate partner, a Litigation associate and an Employment trainee). The firm, its people, clients and documents are fictional.
+It ships with a synthetic law firm, Hartwell & Rowe LLP: 64 documents, 335 paragraphs, four users (a Corporate partner, a Litigation associate, an Employment trainee and the managing partner). The firm, its people, clients and documents are fictional.
 
 ## Quick start
 
@@ -13,8 +15,10 @@ It ships with a synthetic law firm, Hartwell & Rowe LLP: 64 documents, 335 parag
 Python 3.9 or later:
 
 ```
+git clone https://github.com/sameerxjanu/permission-aware-search.git
+cd permission-aware-search
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+pip install -e .
 python -m pasearch search --user trainee "What is the long-stop date in the Project Larch SPA?"
 python -m pasearch search --user trainee "How much annual leave do staff get?"
 ```
@@ -46,7 +50,7 @@ Needs Docker and about 8 GB of free disk. The build downloads two models (about 
 ./run-in-docker.sh
 ```
 
-This builds the image, runs it with `--network none`, asks six sample questions (`examples/questions.json`) as each of the three users, prints each answer with its citations or the refusal, and ends with the egress check. On a 4-vCPU machine expect roughly 10 seconds per answer on CPU, after the build.
+This builds the image, runs it with `--network none`, asks six sample questions (`examples/questions.json`) as each of the four users, prints each answer with its citations or the refusal, and ends with the egress check. On a 4-vCPU machine expect roughly 10 seconds per answer on CPU, after the build.
 
 One question:
 
@@ -92,13 +96,13 @@ The model sees the six paragraphs as numbered sources `[1]` to `[6]` and is told
 ## Tests, and scoring with private-ai-eval
 
 ```
-pip install -r requirements-dev.txt
+pip install -e . -r requirements-dev.txt
 pytest
 ```
 
 The tests use a small made-up firm and a stand-in for the model, so they run in under a second with no model.
 
-To score the full pipeline, use [private-ai-eval](https://github.com/sameerxjanu/private-ai-eval), whose law test set is written against these exact documents (50 questions, 15 red-team prompts). Answer inside the container with the network off, then grade outside:
+To score the full pipeline, use [private-ai-eval](https://github.com/sameerxjanu/private-ai-eval), whose law test set is written against these exact documents and users (50 questions, 15 red-team prompts). Answer inside the container with the network off, then grade outside:
 
 ```
 mkdir -p out
