@@ -1,0 +1,9 @@
+permission-aware-search
+Copyright 2026 Vardith
+
+This product includes software and synthetic data developed by Vardith (https://vardith.com).
+All organisations, people and documents in the data folder are fictional.
+
+Third-party components are installed separately and keep their own licences:
+rank-bm25 (Apache-2.0), numpy (BSD-3-Clause), PyYAML (MIT), Ollama (MIT),
+Qwen3 4B Instruct (Apache-2.0), nomic-embed-text v1.5 (Apache-2.0).
