@@ -7,7 +7,7 @@ name = "permission-aware-search"
 version = "0.1.0"
 description = "A starter for document search and question answering that respects who can see what."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Vardith" }]

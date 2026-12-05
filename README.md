@@ -12,7 +12,7 @@ It ships with a synthetic law firm, Hartwell & Rowe LLP: 64 documents, 335 parag
 
 ### Search without a model (about a minute)
 
-Python 3.9 or later:
+Python 3.10 or later:
 
 ```
 git clone https://github.com/sameerxjanu/permission-aware-search.git
